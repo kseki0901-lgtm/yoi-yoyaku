@@ -141,7 +141,7 @@ function renderDetail() {
   var statusClass = d.status || "booked";
 
   var rows = '';
-  rows += row("状態", '<span class="status ' + statusClass + '">' + (statusLabel[d.status] || d.status) + '</span>');
+  rows += row("状態", '<span class="status ' + statusClass + '">' + (statusLabel[d.status] || d.status) + '</span>', true);
   if (d.type) rows += row("種類", d.type);
   rows += row("日にち", fd(d.date));
   rows += row("時間", d.time);
@@ -168,15 +168,63 @@ function renderDetail() {
     (actions ? '<div class="actions" style="margin-top:12px">' + actions + '</div>' : '') +
     '<p id="msg"></p>';
 
-  if (document.getElementById("modBtn")) document.getElementById("modBtn").onclick = function () { alert("変更画面は本番APIに接続後に動作します。"); };
-  if (document.getElementById("cancelBtn")) document.getElementById("cancelBtn").onclick = function () { if (confirm("予約を取り消しますか？")) doCancel(); };
+  if (document.getElementById("modBtn")) document.getElementById("modBtn").onclick = function () { renderModifyForm(); };
+  if (document.getElementById("cancelBtn")) document.getElementById("cancelBtn").onclick = function () { renderCancelConfirm(); };
   if (document.getElementById("consultModBtn")) document.getElementById("consultModBtn").onclick = function () { doConsult("modify"); };
   if (document.getElementById("consultCancelBtn")) document.getElementById("consultCancelBtn").onclick = function () { doConsult("cancel"); };
 }
 
+function renderModifyForm() {
+  var d = STATE.data;
+  var h = '<div class="card"><h1>予約の変更</h1>';
+  h += '<p style="margin:0 0 12px;color:#45546A">変更したい項目を書き換えてください。</p>';
+  h += '<label class="field">日にち</label><input class="big" id="modDate" type="date" value="' + d.date + '">';
+  h += '<label class="field">時間</label><input class="big" id="modTime" type="time" value="' + d.time + '">';
+  h += '<label class="field">人数</label><input class="big" id="modPeople" type="number" min="1" value="' + d.people + '">';
+  h += '<label class="field">プラン</label><input class="big" id="modCourse" type="text" value="' + esc(d.course || "") + '">';
+  h += '<label class="field">ご要望</label><textarea class="big" id="modNote" style="min-height:80px">' + esc(d.note || "") + '</textarea>';
+  h += '<div class="actions" style="margin-top:14px">';
+  h += '<button type="button" class="btn-submit" id="modSubmit">この内容で変更する</button>';
+  h += '<button type="button" class="btn-cancel" id="modBack" style="border-color:#45546A;color:#45546A">やめる</button>';
+  h += '</div><p id="modMsg"></p></div>';
+  app.innerHTML = h;
+  document.getElementById("modBack").onclick = function() { renderDetail(); };
+  document.getElementById("modSubmit").onclick = function() {
+    var body = { action: "modify",
+      date: document.getElementById("modDate").value,
+      time: document.getElementById("modTime").value,
+      people: Number(document.getElementById("modPeople").value),
+      course: document.getElementById("modCourse").value,
+      note: document.getElementById("modNote").value
+    };
+    if (token) body.token = token;
+    var msgEl = document.getElementById("modMsg");
+    msgEl.className = ""; msgEl.textContent = "送っています…";
+    if (DEMO) { setTimeout(function(){ STATE.data.date=body.date; STATE.data.time=body.time; STATE.data.people=body.people; STATE.data.course=body.course; STATE.data.note=body.note; renderDetail(); showMsg("変更しました。",true); },1000); return; }
+    fetch(API_BASE, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(body) })
+      .then(function(r){ return r.json(); })
+      .then(function(json){ if(json.ok){ lookup({token:token}); } else { msgEl.className="err"; msgEl.textContent=json.error; } })
+      .catch(function(){ msgEl.className="err"; msgEl.textContent="通信に失敗しました。"; });
+  };
+}
+
+function renderCancelConfirm() {
+  var d = STATE.data;
+  var h = '<div class="card"><h1>予約の取り消し</h1>';
+  h += '<p style="margin:0 0 12px;font-weight:700">本当に取り消しますか？</p>';
+  h += '<p>' + fd(d.date) + ' ' + d.time + '　' + (d.peopleLabel || d.people + '名') + '</p>';
+  h += '<div class="actions" style="margin-top:14px">';
+  h += '<button type="button" class="btn-cancel" id="cancelYes" style="font-size:1.1em">はい、取り消します</button>';
+  h += '<button type="button" class="btn-modify" id="cancelNo">いいえ、やめる</button>';
+  h += '</div><p id="cancelMsg"></p></div>';
+  app.innerHTML = h;
+  document.getElementById("cancelNo").onclick = function() { renderDetail(); };
+  document.getElementById("cancelYes").onclick = function() { doCancel(); };
+}
+
 function doCancel() {
   var body = { action: "cancel" };
-  if (token) body.token = token; else { body.reservationNumber = STATE.data.reservationNumber; body.tel = STATE.data.tel; }
+  if (token) body.token = token;
   if (DEMO) { STATE.data.status = "cancel"; STATE.data.canModify = false; renderDetail(); showMsg("取り消しました。", true); return; }
   fetch(API_BASE, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(body) })
     .then(function (r) { return r.json(); })
@@ -194,7 +242,7 @@ function doConsult(type) {
     .catch(function () { showMsg("通信に失敗しました。", false); });
 }
 
-function row(label, val) { return '<div class="row"><span class="label">' + label + '</span><span class="val">' + esc(val) + '</span></div>'; }
+function row(label, val, isHtml) { return '<div class="row"><span class="label">' + label + '</span><span class="val">' + (isHtml ? val : esc(val)) + '</span></div>'; }
 function showErr(msg) { var e = document.getElementById("err"); if (e) { e.textContent = msg; e.hidden = false; } }
 function showMsg(msg, ok) { var e = document.getElementById("msg"); if (e) { e.className = ok ? "ok-msg" : "err"; e.textContent = msg; } }
 </script>
