@@ -244,8 +244,79 @@ var steps=function(){return isOrd()?STEPS_ORD:STEPS_RSV;};
 var titles=function(){return isOrd()?TITLES_ORD:TITLES_RSV;};
 var courseList=function(){return isK()?CONFIG.kashikiri.courses:CONFIG.courses;};
 var peopleText=function(){return isK()?S.peopleLabel:S.people+"名";};
-function getDaySt(d){if(d<=today||d>lastDay)return "past";if(CONFIG.closedWeekdays.indexOf(d.getDay())>=0)return "closed";return demoDaySt(fk(d),S.people||1,isK());}
-function getTimeSt(d,t){return demoTimeSt(fk(d),t,S.people||1,isK());}
+// API から取得した空き状況データのキャッシュ
+var availCache = {}; // key: "type:timeslot:people:month" → { days: { "2026-12-08": {status,times:[],businessHours,calType} } }
+
+function fetchAvail(callback) {
+  if (DEMO) { callback(); return; }
+  var type = isK() ? "kashikiri" : "normal";
+  var timeslot = S.timeslot || "dinner";
+  var people = S.people || 1;
+  // 表示中の月とその前後を取得
+  var months = [];
+  var vm = S.viewMonth;
+  months.push(vm.getFullYear() + "-" + String(vm.getMonth()+1).padStart(2,"0"));
+  var nm = new Date(vm.getFullYear(), vm.getMonth()+1, 1);
+  if (nm <= lastDay) months.push(nm.getFullYear() + "-" + String(nm.getMonth()+1).padStart(2,"0"));
+
+  var pending = months.length;
+  months.forEach(function(month) {
+    var cacheKey = type + ":" + timeslot + ":" + people + ":" + month;
+    if (availCache[cacheKey]) { pending--; if (pending === 0) callback(); return; }
+    fetch(API_BASE + "?action=availability&type=" + type + "&timeslot=" + timeslot + "&people=" + people + "&month=" + month)
+      .then(function(r) { return r.json(); })
+      .then(function(json) {
+        if (json.ok) {
+          var map = {};
+          json.data.days.forEach(function(day) { map[day.date] = day; });
+          availCache[cacheKey] = map;
+        }
+        pending--;
+        if (pending === 0) callback();
+      })
+      .catch(function() { pending--; if (pending === 0) callback(); });
+  });
+}
+
+function getAvailDay(dk) {
+  if (DEMO) return null;
+  var type = isK() ? "kashikiri" : "normal";
+  var timeslot = S.timeslot || "dinner";
+  var people = S.people || 1;
+  // 月を特定
+  var parts = dk.split("-");
+  var month = parts[0] + "-" + parts[1];
+  var cacheKey = type + ":" + timeslot + ":" + people + ":" + month;
+  var cache = availCache[cacheKey];
+  return cache ? cache[dk] : null;
+}
+
+function getDaySt(d){
+  if(d<=today||d>lastDay)return "past";
+  var dk = fk(d);
+  if (!DEMO) {
+    var avail = getAvailDay(dk);
+    if (avail) return avail.status === "blocked" ? "past" : avail.status;
+    // まだ取得できていない → closedWeekdays でフォールバック
+  }
+  if(CONFIG.closedWeekdays.indexOf(d.getDay())>=0)return "closed";
+  return DEMO ? demoDaySt(dk,S.people||1,isK()) : "ok";
+}
+function getTimeSt(d,t){
+  var dk = fk(d);
+  if (!DEMO) {
+    var avail = getAvailDay(dk);
+    if (avail && avail.times) {
+      var found = avail.times.find(function(x){ return x.time === t; });
+      if (found) return found.status;
+    }
+    return "ok";
+  }
+  return demoTimeSt(dk,t,S.people||1,isK());
+}
+function slotRange(times){if(!times||!times.length)return "";return times[0]+"〜"+times[times.length-1]+"ごろ";}
+var lunchRange=function(){return slotRange(CONFIG.lunchTimes);};
+var dinnerRange=function(){return slotRange(CONFIG.dinnerTimes);};
 var MK_K={ok:["◎","貸切できます"],full:["×","貸切できません"]};
 var MK={ok:["◎","空きあり"],few:["△","残りわずか"],full:["×","満席"],closed:["休","店休日"],past:["",""]};
 function mk(st){return (isK()&&MK_K[st])||MK[st];}
@@ -253,10 +324,19 @@ function yen(n){return "¥"+n.toLocaleString("ja-JP");}
 
 function head(){var n=S.step+1,st=steps(),tt=titles(),bars=st.map(function(_,i){return '<i class="'+(i<n?"done":"")+'"></i>';}).join("");return '<div class="progress"><span class="count">'+n+" / "+st.length+'</span><div class="bar" style="grid-template-columns:repeat('+st.length+',1fr)" aria-hidden="true">'+bars+'</div></div><h1 class="q" id="qTitle" tabindex="-1">'+tt[st[S.step]]+'</h1>';}
 
+var _fetchingAvail = false;
 function render(){
   if(S.sending)return renderSending();
   if(S.done)return renderDone();
   var id=steps()[S.step];
+  // API モードで日付画面なら空き状況を先に取得
+  if (!DEMO && (id === "date" || id === "ord_date") && !_fetchingAvail) {
+    _fetchingAvail = true;
+    app.innerHTML='<section class="screen">'+head()+'<p style="text-align:center;padding:24px 0">空き状況を確認しています…</p></section>';
+    updateDock();
+    fetchAvail(function(){ _fetchingAvail = false; render(); });
+    return;
+  }
   var views={type:vType,timeslot:vTimeslot,people:vPeople,date:vDate,time:vTime,course:vCourse,note:vNote,name:vName,tel:vTel,confirm:vConfirm,
     ord_date:vOrdDate,ord_time:vOrdTime,ord_items:vOrdItems};
   app.innerHTML='<section class="screen">'+head()+views[id]()+'</section>';
@@ -276,14 +356,14 @@ function vType(){
 function vTimeslot(){
   if(isK()){
     return '<div class="choices">'+
-      '<button type="button" class="choice" data-timeslot="lunch" aria-pressed="'+(S.timeslot==="lunch")+'"><span><span class="main">昼の貸切</span><span class="sub">11:00〜14:00ごろ</span></span></button>'+
-      '<button type="button" class="choice" data-timeslot="dinner" aria-pressed="'+(S.timeslot==="dinner")+'"><span><span class="main">夜の貸切</span><span class="sub">18:00〜22:00ごろ</span></span></button>'+
+      '<button type="button" class="choice" data-timeslot="lunch" aria-pressed="'+(S.timeslot==="lunch")+'"><span><span class="main">昼の貸切</span><span class="sub">'+lunchRange()+'</span></span></button>'+
+      '<button type="button" class="choice" data-timeslot="dinner" aria-pressed="'+(S.timeslot==="dinner")+'"><span><span class="main">夜の貸切</span><span class="sub">'+dinnerRange()+'</span></span></button>'+
       '<button type="button" class="choice" data-timeslot="other" aria-pressed="'+(S.timeslot==="other")+'"><span><span class="main">その他のご利用</span><span class="sub">特別なイベントなど</span></span></button>'+
     '</div>';
   }
   return '<div class="choices">'+
-    '<button type="button" class="choice" data-timeslot="lunch" aria-pressed="'+(S.timeslot==="lunch")+'"><span><span class="main">ランチのご予約</span><span class="sub">11:00〜14:00ごろ</span></span></button>'+
-    '<button type="button" class="choice" data-timeslot="dinner" aria-pressed="'+(S.timeslot==="dinner")+'"><span><span class="main">ディナーのご予約</span><span class="sub">18:00〜22:00ごろ</span></span></button>'+
+    '<button type="button" class="choice" data-timeslot="lunch" aria-pressed="'+(S.timeslot==="lunch")+'"><span><span class="main">ランチのご予約</span><span class="sub">'+lunchRange()+'</span></span></button>'+
+    '<button type="button" class="choice" data-timeslot="dinner" aria-pressed="'+(S.timeslot==="dinner")+'"><span><span class="main">ディナーのご予約</span><span class="sub">'+dinnerRange()+'</span></span></button>'+
     '<button type="button" class="choice" data-timeslot="other" aria-pressed="'+(S.timeslot==="other")+'"><span><span class="main">その他のご利用</span><span class="sub">カフェ・打ち合わせ・集まりなど</span></span></button>'+
   '</div>';
 }
@@ -457,8 +537,8 @@ function willBePending(){
 }
 
 function timeslotLabel(){
-  if(S.timeslot==="lunch") return "ランチ（11:00〜14:00ごろ）";
-  if(S.timeslot==="dinner") return "ディナー（18:00〜22:00ごろ）";
+  if(S.timeslot==="lunch") return "ランチ（"+lunchRange()+"）";
+  if(S.timeslot==="dinner") return "ディナー（"+dinnerRange()+"）";
   if(S.timeslot==="other") return "その他のご利用";
   return "";
 }
@@ -577,7 +657,7 @@ function bind(id){
   app.querySelectorAll("[data-month]").forEach(function(b){b.onclick=function(){S.viewMonth=new Date(S.viewMonth.getFullYear(),S.viewMonth.getMonth()+Number(b.dataset.month),1);render();};});
   app.querySelectorAll("[data-mode]").forEach(function(b){b.onclick=function(){S.calMode=b.dataset.mode;render();};});
   app.querySelectorAll("[data-date]").forEach(function(b){b.onclick=function(){var p=b.dataset.date.split("-").map(Number),nd=new Date(p[0],p[1]-1,p[2]);if(!S.date||fk(S.date)!==fk(nd)){S.time=null;S.timeMode="normal";S.freeTimeText="";S.showExtraTimes=false;S.showFreeTime=false;}S.date=nd;S.isClosedDay=getDaySt(nd)==="closed";render();};});
-  var resetAfter=function(){S.people=null;S.peopleLabel="";S.date=null;S.time=null;S.course=null;S.showPeopleInput=false;S.timeMode="normal";S.freeTimeText="";S.isClosedDay=false;S.showExtraTimes=false;S.showFreeTime=false;S.timeslot=null;S.usageDesc="";S.ordDate=null;S.ordTime=null;S.ordQty={};};
+  var resetAfter=function(){S.people=null;S.peopleLabel="";S.date=null;S.time=null;S.course=null;S.showPeopleInput=false;S.timeMode="normal";S.freeTimeText="";S.isClosedDay=false;S.showExtraTimes=false;S.showFreeTime=false;S.timeslot=null;S.usageDesc="";S.ordDate=null;S.ordTime=null;S.ordQty={};availCache={};};
   app.querySelectorAll("[data-timeslot]").forEach(function(b){b.onclick=function(){if(S.timeslot!==b.dataset.timeslot){S.date=null;S.time=null;S.course=null;S.timeMode="normal";S.freeTimeText="";S.isClosedDay=false;S.showExtraTimes=false;S.showFreeTime=false;S.usageDesc="";}S.timeslot=b.dataset.timeslot;render();};});
   app.querySelectorAll("[data-type]").forEach(function(b){b.onclick=function(){if(S.type!==b.dataset.type)resetAfter();S.type=b.dataset.type;render();};});
   app.querySelectorAll("[data-kpeople]").forEach(function(b){b.onclick=function(){S.people=Number(b.dataset.kpeople);S.peopleLabel=b.dataset.label;render();};});
