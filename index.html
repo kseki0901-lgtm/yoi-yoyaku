@@ -247,7 +247,7 @@ var peopleText=function(){return isK()?S.peopleLabel:S.people+"名";};
 function getDaySt(d){if(d<=today||d>lastDay)return "past";if(CONFIG.closedWeekdays.indexOf(d.getDay())>=0)return "closed";return demoDaySt(fk(d),S.people||1,isK());}
 function getTimeSt(d,t){return demoTimeSt(fk(d),t,S.people||1,isK());}
 var MK_K={ok:["◎","貸切できます"],full:["×","貸切できません"]};
-var MK={ok:["◎","空きあり"],few:["△","残りわずか"],full:["×","満席"],closed:["休","定休日"],past:["",""]};
+var MK={ok:["◎","空きあり"],few:["△","残りわずか"],full:["×","満席"],closed:["休","店休日"],past:["",""]};
 function mk(st){return (isK()&&MK_K[st])||MK[st];}
 function yen(n){return "¥"+n.toLocaleString("ja-JP");}
 
@@ -317,10 +317,10 @@ function vDate(){
     h+='<div class="cal">'+WD.map(function(w,i){return '<div class="wd '+(i===0?"sun":i===6?"sat":"")+'">'+w+'</div>';}).join("");
     for(var i=0;i<m.getDay();i++) h+='<button class="day empty" type="button" tabindex="-1" aria-hidden="true"></button>';
     for(var dd=1;dd<=days;dd++){var d=new Date(m.getFullYear(),m.getMonth(),dd),dk2=fk(d),st=getDaySt(d),sel=S.date&&fk(S.date)===dk2,off=st==="past"||st==="full";
-      var dayDat=!DEMO&&window._avail&&window._avail[dk2];var isTmpClosed=dayDat&&dayDat.calType==="臨時休業";
-      var dayMark=isTmpClosed?'<span class="m" style="font-size:.7em;color:var(--full)">臨休</span>':'<span class="m">'+mk(st)[0]+'</span>';
+      var dayDat=!DEMO&&window._avail&&window._avail[dk2];var isTmpClosed=dayDat&&dayDat.calType==="お休み";
+      var dayMark=isTmpClosed?'<span class="m" style="font-size:.7em;color:var(--full)">休</span>':'<span class="m">'+mk(st)[0]+'</span>';
       h+='<button type="button" class="day '+st+' '+(dk2===fk(today)?"today":"")+'" data-date="'+dk2+'" '+(off?"disabled":"")+' aria-pressed="'+(!!sel)+'"><span class="n">'+dd+'</span>'+dayMark+'</button>';}
-    h+='</div><div class="legend">'+(isK()?'<span class="st ok">◎ 貸切できます</span><span class="st full">× 貸切できません</span>':'<span class="st ok">◎ 空きあり</span><span class="st few">△ 残りわずか</span><span class="st full">× 満席</span>')+'<span class="st full">休 定休日</span></div>';
+    h+='</div><div class="legend">'+(isK()?'<span class="st ok">◎ 貸切できます</span><span class="st full">× 貸切できません</span>':'<span class="st ok">◎ 空きあり</span><span class="st few">△ 残りわずか</span><span class="st full">× 満席</span>')+'<span class="st full">休 店休日</span></div>';
   } else {
     h+='<div class="choices">';var any=false;
     for(var dd2=1;dd2<=days;dd2++){var d2=new Date(m.getFullYear(),m.getMonth(),dd2),st2=getDaySt(d2);if(st2==="past")continue;any=true;
@@ -362,14 +362,14 @@ function vTime(){
   var theDate=S.date||S.ordDate;
   var dateLabel=theDate?fd(theDate):"";
   var kashikiriHoursLabel=isK()?(S.timeslot==="lunch"?CONFIG.kashikiri.lunchHours:CONFIG.kashikiri.dinnerHours):"";
-  // 営業時間・臨時休業の表示
+  // 営業時間・お休みの表示
   var bhHtml="";
   if(theDate){
     var dk=fk(theDate),dayData=DEMO?demoAvail[dk]:null;
     var bh=dayData&&dayData.businessHours?dayData.businessHours:"";
     var ct=dayData&&dayData.calType?dayData.calType:"";
-    if(ct==="臨時休業"){
-      bhHtml='<p style="margin:0 0 10px;font-weight:700;color:var(--full)">臨時休業</p>';
+    if(ct==="お休み"){
+      bhHtml='<p style="margin:0 0 10px;font-weight:700;color:var(--full)">お休み</p>';
     } else {
       var bhLabel=bh||"11:00〜24:00";
       var bhNote=(bh&&bh!=="11:00〜24:00")?' <span style="color:var(--sub);font-size:.88em">（通常は11:00〜24:00）</span>':"";
