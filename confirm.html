@@ -18,8 +18,9 @@
 }
 html.big { --fs: 24px; }
 * { box-sizing: border-box; } html, body { margin: 0; }
-body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: var(--fs); line-height: 1.6; }
-button, input { font: inherit; color: inherit; } button { cursor: pointer; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: var(--fs); line-height: 1.6; -webkit-text-size-adjust: 100%; }
+button, input, textarea { font: inherit; color: inherit; } button { cursor: pointer; }
+:focus-visible { outline: 4px solid var(--lamp); outline-offset: 2px; }
 .wrap { max-width: 560px; margin: 0 auto; padding: 16px 16px 60px; }
 header.top { background: var(--ink); color: #fff; }
 .top-inner { max-width: 560px; margin: 0 auto; padding: 14px 16px; display: flex; align-items: center; gap: 10px; }
@@ -44,14 +45,97 @@ header.top { background: var(--ink); color: #fff; }
 .btn-consult { border: 2px solid var(--lamp); background: var(--surface); color: var(--ink); }
 .btn-submit { border: 0; background: var(--tile); color: #fff; }
 .btn-submit:disabled { background: #B9C3D1; }
+.btn-back-soft { border: 2px solid var(--sub); background: var(--surface); color: var(--ink); }
 .err { color: #B3261E; font-weight: 700; margin: 12px 0 0; }
 .ok-msg { color: var(--ok); font-weight: 700; margin: 12px 0 0; }
 label.field { display: block; font-weight: 700; margin: 12px 0 6px; font-size: .9em; }
 input.big { width: 100%; border: 3px solid var(--line); border-radius: 12px; background: var(--surface); padding: 12px 14px; font-size: 1.1em; min-height: 58px; }
 input.big:focus { border-color: var(--tile); outline: none; }
+textarea.big { width: 100%; border: 3px solid var(--line); border-radius: 12px; background: var(--surface); padding: 12px 14px; font-size: 1em; min-height: 100px; line-height: 1.6; }
+textarea.big:focus { border-color: var(--tile); outline: none; }
 .lookup-box { background: var(--surface); border-radius: 16px; border: 2px solid var(--line); padding: 20px; margin-top: 16px; }
 .demo-bar { background: var(--lamp); color: var(--ink); text-align: center; padding: 6px 16px; font-size: .82em; font-weight: 700; }
 .hint { color: var(--sub); font-size: .85em; margin: 8px 0 0; }
+
+/* ---- 変更フォーム ---- */
+.modify-section { margin-top: 20px; }
+.modify-section h2 { font-size: 1.1em; margin: 0 0 10px; color: var(--tile); border-left: 4px solid var(--tile); padding-left: 10px; }
+.section-hint { font-size: .85em; color: var(--sub); margin: 0 0 10px; }
+
+/* 月の切り替え */
+.month-nav { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; margin-bottom: 10px; }
+.month-nav h3 { margin: 0; font-size: 1.15em; text-align: center; white-space: nowrap; }
+.month-nav button { min-height: 48px; min-width: 48px; border-radius: 10px; border: 2px solid var(--tile); background: var(--surface); color: var(--tile); font-weight: 700; font-size: 1.1em; padding: 4px 8px; }
+.month-nav button:disabled { border-color: var(--line); color: var(--full); background: transparent; }
+
+/* 日付グリッド（7列） */
+.avail-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.avail-wd { text-align: center; font-size: .78em; font-weight: 700; padding: 4px 0; }
+.avail-wd.sun { color: #B3261E; }
+.avail-wd.sat { color: var(--tile); }
+.avail-day {
+  min-height: 56px; border-radius: 8px; border: 2px solid var(--line); background: var(--surface);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 2px; gap: 1px; font-size: .88em;
+}
+.avail-day .dn { font-weight: 700; line-height: 1.2; }
+.avail-day .dm { font-size: 1em; font-weight: 700; line-height: 1.1; }
+.avail-day.ok .dm { color: var(--ok); }
+.avail-day.few .dm { color: var(--few); }
+.avail-day.full { color: var(--full); }
+.avail-day.closed { background: #ECEEF1; color: var(--full); border-style: dashed; cursor: not-allowed; }
+.avail-day:disabled { background: #ECEEF1; color: var(--full); border-color: transparent; cursor: not-allowed; }
+.avail-day:disabled .dm { color: var(--full); font-size: .8em; }
+.avail-day[aria-pressed="true"] { background: var(--tile); border-color: var(--tile); color: #fff !important; }
+.avail-day[aria-pressed="true"] .dm { color: #fff; }
+.avail-day.empty { visibility: hidden; border: 0; }
+.avail-day.today { border-color: var(--lamp); }
+.avail-loading { text-align: center; padding: 20px 0; color: var(--sub); font-size: .9em; }
+
+/* 時間グリッド（2列） */
+.time-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.time-btn {
+  min-height: 56px; border-radius: 10px; border: 2px solid var(--line); background: var(--surface);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  font-weight: 700; padding: 6px;
+}
+.time-btn .tm { font-size: 1.1em; }
+.time-btn .ts { font-size: .78em; font-weight: 700; }
+.time-btn.ok .ts { color: var(--ok); }
+.time-btn.few .ts { color: var(--few); }
+.time-btn.full { color: var(--full); border-style: dashed; cursor: not-allowed; }
+.time-btn:disabled { background: #ECEEF1; color: var(--full); border-style: dashed; cursor: not-allowed; }
+.time-btn[aria-pressed="true"] { background: var(--tile); border-color: var(--tile); color: #fff; }
+.time-btn[aria-pressed="true"] .ts { color: #fff; }
+
+/* 人数グリッド（5列） */
+.ppl-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.ppl-btn {
+  min-height: 52px; border-radius: 10px; border: 2px solid var(--line); background: var(--surface);
+  font-weight: 700; font-size: 1em; text-align: center;
+}
+.ppl-btn[aria-pressed="true"] { background: var(--tile); border-color: var(--tile); color: #fff; }
+.ppl-extra { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.ppl-extra input { flex: 1; }
+
+/* プランセクション */
+.plan-current { background: var(--tile-soft); border-radius: 10px; padding: 12px 14px; font-weight: 700; margin-bottom: 10px; }
+.plan-change-row { margin-top: 6px; }
+
+/* 凡例 */
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; padding: 10px 12px; background: var(--surface); border-radius: 10px; font-size: .82em; }
+.legend span { white-space: nowrap; }
+
+/* 相談パネル */
+.consult-panel { background: var(--tile-soft); border: 2px solid var(--tile); border-radius: 14px; padding: 16px; margin-top: 12px; }
+.consult-panel h2 { margin: 0 0 10px; font-size: 1.1em; }
+.consult-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.consult-actions button { min-height: 52px; border-radius: 12px; font-weight: 700; }
+
+@media (max-width: 380px) {
+  .ppl-grid { grid-template-columns: repeat(4, 1fr); }
+  .avail-day { min-height: 50px; }
+}
 </style>
 </head>
 <body>
@@ -81,7 +165,15 @@ var WD = ["日","月","火","水","木","金","土"];
 function fd(s) { var p = s.split("-"); var d = new Date(Number(p[0]), Number(p[1])-1, Number(p[2])); return (d.getMonth()+1)+"月"+d.getDate()+"日（"+WD[d.getDay()]+"）"; }
 function esc(s) { return String(s).replace(/[&<>"]/g, function(c) { return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
 
-var STATE = { data: null, mode: "view" };
+var STATE = { data: null, mode: "view", sessionToken: null };
+
+/* ---- 認証情報をまとめる ---- */
+function authBody() {
+  var body = {};
+  if (token) body.token = token;
+  else if (STATE.sessionToken) body.sessionToken = STATE.sessionToken;
+  return body;
+}
 
 if (token) {
   lookup({ token: token });
@@ -89,6 +181,7 @@ if (token) {
   showLookupForm();
 }
 
+/* ========== 照会フォーム ========== */
 function showLookupForm() {
   app.innerHTML = '<div class="lookup-box"><h1 style="margin:0 0 8px;font-size:1.2em">ご予約の確認</h1>' +
     '<p class="hint">予約番号とお電話番号を入れてください。</p>' +
@@ -104,12 +197,12 @@ function showLookupForm() {
   };
 }
 
+/* ========== lookup ========== */
 function lookup(body) {
   body.action = "lookup";
   app.innerHTML = '<p style="text-align:center;padding:32px 0">確認しています…</p>';
 
   if (DEMO) {
-    // デモ: ダミーデータ
     setTimeout(function () {
       if (token || (body.reservationNumber && body.tel)) {
         STATE.data = {
@@ -117,6 +210,7 @@ function lookup(body) {
           people: 4, peopleLabel: "4名", course: "飲み放題 90分", note: "誕生日・お祝い",
           status: "booked", nameMasked: "佐〇〇", telMasked: "****5678", canModify: true
         };
+        STATE.sessionToken = null; // DEMOでは不要
         renderDetail();
       } else {
         showLookupForm();
@@ -129,12 +223,19 @@ function lookup(body) {
   fetch(API_BASE, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(body) })
     .then(function (r) { return r.json(); })
     .then(function (json) {
-      if (json.ok) { STATE.data = json.data; renderDetail(); }
-      else { showLookupForm(); showErr(json.error); }
+      if (json.ok) {
+        STATE.data = json.data;
+        STATE.sessionToken = json.data.sessionToken || null;
+        renderDetail();
+      } else {
+        showLookupForm();
+        showErr(json.error);
+      }
     })
     .catch(function () { showLookupForm(); showErr("通信に失敗しました。もう一度お試しください。"); });
 }
 
+/* ========== 予約詳細の表示 ========== */
 function renderDetail() {
   var d = STATE.data;
   var statusLabel = { booked: "確定", pending: "相談中", cancel: "取り消し済み", came: "来店済み" };
@@ -168,46 +269,406 @@ function renderDetail() {
     (actions ? '<div class="actions" style="margin-top:12px">' + actions + '</div>' : '') +
     '<p id="msg"></p>';
 
-  if (document.getElementById("modBtn")) document.getElementById("modBtn").onclick = function () { renderModifyForm(); };
-  if (document.getElementById("cancelBtn")) document.getElementById("cancelBtn").onclick = function () { renderCancelConfirm(); };
-  if (document.getElementById("consultModBtn")) document.getElementById("consultModBtn").onclick = function () { doConsult("modify"); };
-  if (document.getElementById("consultCancelBtn")) document.getElementById("consultCancelBtn").onclick = function () { doConsult("cancel"); };
+  if (document.getElementById("modBtn"))
+    document.getElementById("modBtn").onclick = function () { renderModifyForm(); };
+  if (document.getElementById("cancelBtn"))
+    document.getElementById("cancelBtn").onclick = function () { renderCancelConfirm(); };
+  if (document.getElementById("consultModBtn"))
+    document.getElementById("consultModBtn").onclick = function () { renderConsultPanel("modify"); };
+  if (document.getElementById("consultCancelBtn"))
+    document.getElementById("consultCancelBtn").onclick = function () { renderConsultPanel("cancel"); };
 }
+
+/* ========== 変更フォーム ========== */
+/* 変更フォームの内部ステート */
+var MOD = {};
 
 function renderModifyForm() {
   var d = STATE.data;
-  var h = '<div class="card"><h1>予約の変更</h1>';
-  h += '<p style="margin:0 0 12px;color:#45546A">変更したい項目を書き換えてください。</p>';
-  h += '<label class="field">日にち</label><input class="big" id="modDate" type="date" value="' + d.date + '">';
-  h += '<label class="field">時間</label><input class="big" id="modTime" type="time" value="' + d.time + '">';
-  h += '<label class="field">人数</label><input class="big" id="modPeople" type="number" min="1" value="' + d.people + '">';
-  h += '<label class="field">プラン</label><input class="big" id="modCourse" type="text" value="' + esc(d.course || "") + '">';
-  h += '<label class="field">ご要望</label><textarea class="big" id="modNote" style="min-height:80px">' + esc(d.note || "") + '</textarea>';
-  h += '<div class="actions" style="margin-top:14px">';
-  h += '<button type="button" class="btn-submit" id="modSubmit">この内容で変更する</button>';
-  h += '<button type="button" class="btn-cancel" id="modBack" style="border-color:#45546A;color:#45546A">やめる</button>';
-  h += '</div><p id="modMsg"></p></div>';
+  MOD = {
+    date: d.date,
+    time: d.time,
+    people: d.people || 4,
+    course: d.course || "",
+    showCourseInput: false,
+    avail: null,          // availability レスポンスキャッシュ
+    viewMonth: d.date.slice(0, 7)  // "yyyy-MM"
+  };
+
+  var h = '<div class="card"><h1>予約の変更</h1>' +
+    '<p style="margin:0 0 4px;color:var(--sub);font-size:.88em">変更したい項目を選んでください。最後に「この内容で変更する」を押してください。</p>' +
+    '</div>' +
+    '<div id="modBody"></div>' +
+    '<div class="actions" style="margin-top:16px">' +
+    '<button type="button" class="btn-submit" id="modSubmit">この内容で変更する</button>' +
+    '<button type="button" class="btn-back-soft" id="modBack">やめる</button>' +
+    '</div>' +
+    '<p id="modMsg" style="margin:12px 0 0"></p>';
   app.innerHTML = h;
+
   document.getElementById("modBack").onclick = function() { renderDetail(); };
-  document.getElementById("modSubmit").onclick = function() {
-    var body = { action: "modify",
-      date: document.getElementById("modDate").value,
-      time: document.getElementById("modTime").value,
-      people: Number(document.getElementById("modPeople").value),
-      course: document.getElementById("modCourse").value,
-      note: document.getElementById("modNote").value
+  document.getElementById("modSubmit").onclick = doModify;
+
+  renderModBody();
+}
+
+function renderModBody() {
+  var el = document.getElementById("modBody");
+  if (!el) return;
+
+  var h = '';
+
+  /* ---- 1. 日にちの選択 ---- */
+  h += '<div class="card modify-section">';
+  h += '<h2>①　日にちを選ぶ</h2>';
+  h += '<div class="month-nav">' +
+    '<button type="button" id="prevMonth" aria-label="前の月">←</button>' +
+    '<h3 id="monthLabel"></h3>' +
+    '<button type="button" id="nextMonth" aria-label="次の月">→</button>' +
+    '</div>';
+  h += '<div id="availGrid"><div class="avail-loading">読み込んでいます…</div></div>';
+  h += '<div class="legend">' +
+    '<span style="color:var(--ok)">◎ 空きあり</span>' +
+    '<span style="color:var(--few)">△ 残りわずか</span>' +
+    '<span style="color:var(--full)">× 満席</span>' +
+    '<span style="color:var(--full)">休 店休日</span>' +
+    '</div>';
+  h += '</div>';
+
+  /* ---- 2. 時間の選択 ---- */
+  h += '<div class="card modify-section">';
+  h += '<h2>②　時間を選ぶ</h2>';
+  h += '<div id="timeGrid"><p class="section-hint">先に日にちを選んでください。</p></div>';
+  h += '</div>';
+
+  /* ---- 3. 人数の選択 ---- */
+  h += '<div class="card modify-section">';
+  h += '<h2>③　人数を選ぶ</h2>';
+  h += '<div id="pplGrid"></div>';
+  h += '</div>';
+
+  /* ---- 4. プラン ---- */
+  h += '<div class="card modify-section">';
+  h += '<h2>④　プラン</h2>';
+  h += '<div id="planSection"></div>';
+  h += '</div>';
+
+  el.innerHTML = h;
+
+  /* 月ナビ */
+  updateMonthLabel();
+  document.getElementById("prevMonth").onclick = function() {
+    var m = MOD.viewMonth.split("-");
+    var d = new Date(Number(m[0]), Number(m[1])-2, 1);
+    MOD.viewMonth = d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0");
+    updateMonthLabel();
+    loadAvailability();
+  };
+  document.getElementById("nextMonth").onclick = function() {
+    var m = MOD.viewMonth.split("-");
+    var d = new Date(Number(m[0]), Number(m[1]), 1);
+    MOD.viewMonth = d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0");
+    updateMonthLabel();
+    loadAvailability();
+  };
+
+  renderPplGrid();
+  renderPlanSection();
+  loadAvailability();
+}
+
+function updateMonthLabel() {
+  var el = document.getElementById("monthLabel");
+  if (!el) return;
+  var m = MOD.viewMonth.split("-");
+  el.textContent = m[0] + "年" + Number(m[1]) + "月";
+
+  /* 前月ボタン: 今月より前には戻らない */
+  var today = new Date();
+  var thisMonth = today.getFullYear() + "-" + String(today.getMonth()+1).padStart(2,"0");
+  var prev = document.getElementById("prevMonth");
+  if (prev) prev.disabled = MOD.viewMonth <= thisMonth;
+}
+
+/* availability の取得 */
+function loadAvailability() {
+  var gridEl = document.getElementById("availGrid");
+  if (!gridEl) return;
+  gridEl.innerHTML = '<div class="avail-loading">読み込んでいます…</div>';
+
+  if (DEMO) {
+    setTimeout(function() {
+      MOD.avail = makeDemoAvail(MOD.viewMonth, MOD.people);
+      renderAvailGrid();
+    }, 400);
+    return;
+  }
+
+  var url = API_BASE + "?action=availability&type=normal&timeslot=dinner&people=" + MOD.people + "&month=" + MOD.viewMonth;
+  fetch(url)
+    .then(function(r){ return r.json(); })
+    .then(function(json){
+      if (json.ok) {
+        MOD.avail = json.data;
+        renderAvailGrid();
+      } else {
+        gridEl.innerHTML = '<p class="err">空き状況を取得できませんでした。</p>';
+      }
+    })
+    .catch(function(){
+      gridEl.innerHTML = '<p class="err">通信に失敗しました。</p>';
+    });
+}
+
+function makeDemoAvail(ym, people) {
+  /* DEMOモード用のダミーデータ */
+  var m = ym.split("-");
+  var year = Number(m[0]), mon = Number(m[1]);
+  var days = new Date(year, mon, 0).getDate();
+  var result = { days: {}, times: ["18:00","18:30","19:00","19:30","20:00","20:30","21:00","21:30","22:00"] };
+  var statusOpts = ["ok","ok","ok","few","full","closed"];
+  for (var d = 1; d <= days; d++) {
+    var dt = new Date(year, mon-1, d);
+    var wd = dt.getDay();
+    if (wd === 0 || wd === 1) { // 日月定休
+      result.days[ym+"-"+String(d).padStart(2,"0")] = { status: "closed", times: {} };
+      continue;
+    }
+    var s = statusOpts[Math.floor(Math.random() * statusOpts.length)];
+    var times = {};
+    result.times.forEach(function(t) {
+      times[t] = { status: ["ok","ok","few","full"][Math.floor(Math.random()*4)] };
+    });
+    result.days[ym+"-"+String(d).padStart(2,"0")] = { status: s, times: times };
+  }
+  return result;
+}
+
+function renderAvailGrid() {
+  var gridEl = document.getElementById("availGrid");
+  if (!gridEl || !MOD.avail) return;
+
+  var m = MOD.viewMonth.split("-");
+  var year = Number(m[0]), mon = Number(m[1]);
+  var firstDay = new Date(year, mon-1, 1).getDay(); // 0=日
+  var days = new Date(year, mon, 0).getDate();
+  var today = new Date();
+  var todayStr = today.getFullYear() + "-" + String(today.getMonth()+1).padStart(2,"0") + "-" + String(today.getDate()).padStart(2,"0");
+
+  var h = '<div class="avail-grid">';
+  /* 曜日ヘッダー */
+  ["日","月","火","水","木","金","土"].forEach(function(wd, i) {
+    h += '<div class="avail-wd' + (i===0?" sun":i===6?" sat":"") + '">' + wd + '</div>';
+  });
+
+  /* 空白セル */
+  for (var e = 0; e < firstDay; e++) {
+    h += '<button class="avail-day empty" disabled aria-hidden="true"></button>';
+  }
+
+  for (var d = 1; d <= days; d++) {
+    var dateStr = year + "-" + String(mon).padStart(2,"0") + "-" + String(d).padStart(2,"0");
+    var info = MOD.avail.days && MOD.avail.days[dateStr];
+    var st = info ? info.status : "closed";
+    var mark = { ok: "◎", few: "△", full: "×", closed: "休" }[st] || "×";
+    var cls = "avail-day " + st;
+    if (dateStr === todayStr) cls += " today";
+    var pressed = dateStr === MOD.date ? ' aria-pressed="true"' : '';
+    var disabled = (st === "closed") ? " disabled" : "";
+    h += '<button class="' + cls + '" data-date="' + dateStr + '"' + pressed + disabled + '>' +
+      '<span class="dn">' + d + '</span><span class="dm">' + mark + '</span>' +
+      '</button>';
+  }
+  h += '</div>';
+  gridEl.innerHTML = h;
+
+  /* 日付ボタンのイベント */
+  gridEl.querySelectorAll(".avail-day:not([disabled])").forEach(function(btn) {
+    btn.onclick = function() {
+      MOD.date = btn.dataset.date;
+      /* aria-pressed 更新 */
+      gridEl.querySelectorAll(".avail-day").forEach(function(b){ b.removeAttribute("aria-pressed"); });
+      btn.setAttribute("aria-pressed", "true");
+      /* 時間グリッドを更新 */
+      renderTimeGrid();
     };
-    if (token) body.token = token;
-    var msgEl = document.getElementById("modMsg");
-    msgEl.className = ""; msgEl.textContent = "送っています…";
-    if (DEMO) { setTimeout(function(){ STATE.data.date=body.date; STATE.data.time=body.time; STATE.data.people=body.people; STATE.data.course=body.course; STATE.data.note=body.note; renderDetail(); showMsg("変更しました。",true); },1000); return; }
-    fetch(API_BASE, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(body) })
-      .then(function(r){ return r.json(); })
-      .then(function(json){ if(json.ok){ lookup({token:token}); } else { msgEl.className="err"; msgEl.textContent=json.error; } })
-      .catch(function(){ msgEl.className="err"; msgEl.textContent="通信に失敗しました。"; });
+  });
+
+  /* 時間グリッドも更新（選択中の日が変わった可能性） */
+  renderTimeGrid();
+}
+
+function renderTimeGrid() {
+  var el = document.getElementById("timeGrid");
+  if (!el) return;
+
+  if (!MOD.avail || !MOD.date) {
+    el.innerHTML = '<p class="section-hint">先に日にちを選んでください。</p>';
+    return;
+  }
+
+  var dayInfo = MOD.avail.days && MOD.avail.days[MOD.date];
+  var times = (MOD.avail.times || []);
+
+  if (!dayInfo || dayInfo.status === "closed") {
+    el.innerHTML = '<p class="section-hint" style="color:var(--full)">この日はお休みです。</p>';
+    return;
+  }
+
+  var h = '<div class="time-grid">';
+  times.forEach(function(t) {
+    var tInfo = (dayInfo.times || {})[t] || {};
+    var st = tInfo.status || "full";
+    var mark = { ok: "◎ 空きあり", few: "△ 残りわずか", full: "× 満席" }[st] || "×";
+    var cls = "time-btn " + st;
+    var pressed = t === MOD.time ? ' aria-pressed="true"' : '';
+    var disabled = st === "full" ? " disabled" : "";
+    h += '<button class="' + cls + '" data-time="' + t + '"' + pressed + disabled + '>' +
+      '<span class="tm">' + t + '</span>' +
+      '<span class="ts">' + mark + '</span>' +
+      '</button>';
+  });
+  h += '</div>';
+  el.innerHTML = h;
+
+  el.querySelectorAll(".time-btn:not([disabled])").forEach(function(btn) {
+    btn.onclick = function() {
+      MOD.time = btn.dataset.time;
+      el.querySelectorAll(".time-btn").forEach(function(b){ b.removeAttribute("aria-pressed"); });
+      btn.setAttribute("aria-pressed", "true");
+    };
+  });
+}
+
+function renderPplGrid() {
+  var el = document.getElementById("pplGrid");
+  if (!el) return;
+  var h = '<div class="ppl-grid">';
+  for (var i = 1; i <= 10; i++) {
+    var pressed = i === MOD.people ? ' aria-pressed="true"' : '';
+    h += '<button class="ppl-btn" data-ppl="' + i + '"' + pressed + '>' + i + '名</button>';
+  }
+  h += '</div>';
+  h += '<div class="ppl-extra">' +
+    '<button type="button" class="ppl-btn" id="pplMore" style="white-space:nowrap">11名以上</button>' +
+    '<input class="big" id="pplInput" type="number" min="11" max="50" placeholder="人数を入れる" style="display:none">' +
+    '</div>';
+  el.innerHTML = h;
+
+  el.querySelectorAll(".ppl-btn[data-ppl]").forEach(function(btn) {
+    btn.onclick = function() {
+      MOD.people = Number(btn.dataset.ppl);
+      document.getElementById("pplInput").style.display = "none";
+      el.querySelectorAll(".ppl-btn").forEach(function(b){ b.removeAttribute("aria-pressed"); });
+      btn.setAttribute("aria-pressed", "true");
+      /* 人数が変わったら空き状況を再取得 */
+      loadAvailability();
+    };
+  });
+
+  document.getElementById("pplMore").onclick = function() {
+    var inp = document.getElementById("pplInput");
+    inp.style.display = inp.style.display === "none" ? "" : "none";
+    if (inp.style.display !== "none") inp.focus();
+  };
+  document.getElementById("pplInput").oninput = function() {
+    var v = Number(this.value);
+    if (v >= 11) {
+      MOD.people = v;
+      el.querySelectorAll(".ppl-btn[data-ppl]").forEach(function(b){ b.removeAttribute("aria-pressed"); });
+      loadAvailability();
+    }
   };
 }
 
+function renderPlanSection() {
+  var el = document.getElementById("planSection");
+  if (!el) return;
+  var currentCourse = STATE.data.course || "（なし）";
+  var h = '<div class="plan-current">現在のプラン：' + esc(currentCourse) + '</div>';
+  if (!MOD.showCourseInput) {
+    h += '<div class="plan-change-row">' +
+      '<button type="button" class="btn-modify" id="changePlanBtn" style="min-height:48px;border-radius:10px;width:100%;font-size:.95em">プランを変える</button>' +
+      '</div>';
+  } else {
+    h += '<label class="field" for="modCourse">新しいプランを入れてください（空欄のままだと変更しません）</label>';
+    h += '<input class="big" id="modCourse" type="text" value="' + esc(MOD.course) + '" placeholder="例：宵のおつまみ盛り＋飲み放題">';
+  }
+  el.innerHTML = h;
+
+  if (!MOD.showCourseInput) {
+    document.getElementById("changePlanBtn").onclick = function() {
+      MOD.showCourseInput = true;
+      renderPlanSection();
+      var inp = document.getElementById("modCourse");
+      if (inp) inp.focus();
+    };
+  } else {
+    document.getElementById("modCourse").oninput = function() {
+      MOD.course = this.value;
+    };
+  }
+}
+
+/* ========== 変更の送信 ========== */
+function doModify() {
+  if (!MOD.date || !MOD.time) {
+    var msgEl = document.getElementById("modMsg");
+    msgEl.className = "err"; msgEl.textContent = "日にちと時間を選んでください。";
+    return;
+  }
+  var body = Object.assign(authBody(), {
+    action: "modify",
+    date: MOD.date,
+    time: MOD.time,
+    people: MOD.people,
+    course: MOD.showCourseInput ? MOD.course : undefined
+  });
+  if (!MOD.showCourseInput) delete body.course;
+
+  var msgEl = document.getElementById("modMsg");
+  var submitBtn = document.getElementById("modSubmit");
+  msgEl.className = ""; msgEl.textContent = "送っています…";
+  if (submitBtn) submitBtn.disabled = true;
+
+  if (DEMO) {
+    setTimeout(function() {
+      STATE.data.date = body.date;
+      STATE.data.time = body.time;
+      STATE.data.people = body.people;
+      STATE.data.peopleLabel = body.people + "名";
+      if (body.course) STATE.data.course = body.course;
+      renderDetail();
+      showMsg("変更しました。", true);
+    }, 1000);
+    return;
+  }
+
+  fetch(API_BASE, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(body) })
+    .then(function(r){ return r.json(); })
+    .then(function(json){
+      if (json.ok) {
+        /* 再 lookup して最新の状態を表示 */
+        var lb = authBody();
+        lb.action = "lookup";
+        return fetch(API_BASE, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(lb) })
+          .then(function(r){ return r.json(); })
+          .then(function(j){
+            if (j.ok) { STATE.data = j.data; STATE.sessionToken = j.data.sessionToken || STATE.sessionToken; }
+            renderDetail(); showMsg("変更しました。", true);
+          });
+      } else {
+        if (submitBtn) submitBtn.disabled = false;
+        msgEl.className = "err"; msgEl.textContent = json.error;
+      }
+    })
+    .catch(function(){
+      if (submitBtn) submitBtn.disabled = false;
+      msgEl.className = "err"; msgEl.textContent = "通信に失敗しました。";
+    });
+}
+
+/* ========== 取り消し確認 ========== */
 function renderCancelConfirm() {
   var d = STATE.data;
   var h = '<div class="card"><h1>予約の取り消し</h1>';
@@ -222,29 +683,132 @@ function renderCancelConfirm() {
   document.getElementById("cancelYes").onclick = function() { doCancel(); };
 }
 
+/* ========== 取り消し送信 ========== */
 function doCancel() {
-  var body = { action: "cancel" };
-  if (token) body.token = token;
-  if (DEMO) { STATE.data.status = "cancel"; STATE.data.canModify = false; renderDetail(); showMsg("取り消しました。", true); return; }
+  var yesBtn = document.getElementById("cancelYes");
+  if (yesBtn) yesBtn.disabled = true;
+
+  if (DEMO) {
+    STATE.data.status = "cancel";
+    STATE.data.canModify = false;
+    renderDetail();
+    showMsg("取り消しました。", true);
+    return;
+  }
+
+  var body = Object.assign(authBody(), { action: "cancel" });
+  var msgEl = document.getElementById("cancelMsg");
+  if (msgEl) { msgEl.className = ""; msgEl.textContent = "送っています…"; }
+
   fetch(API_BASE, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(body) })
-    .then(function (r) { return r.json(); })
-    .then(function (json) { if (json.ok) { STATE.data.status = "cancel"; STATE.data.canModify = false; renderDetail(); showMsg("取り消しました。", true); } else { showMsg(json.error, false); } })
-    .catch(function () { showMsg("通信に失敗しました。", false); });
+    .then(function(r) { return r.json(); })
+    .then(function(json) {
+      if (json.ok) {
+        STATE.data.status = "cancel";
+        STATE.data.canModify = false;
+        renderDetail();
+        showMsg("取り消しました。", true);
+      } else {
+        if (yesBtn) yesBtn.disabled = false;
+        if (msgEl) { msgEl.className = "err"; msgEl.textContent = json.error; }
+      }
+    })
+    .catch(function() {
+      if (yesBtn) yesBtn.disabled = false;
+      if (msgEl) { msgEl.className = "err"; msgEl.textContent = "通信に失敗しました。"; }
+    });
 }
 
+/* ========== 相談パネル ========== */
+function renderConsultPanel(type) {
+  /* 既存のアクションボタン領域の下に挿入 */
+  var existing = document.getElementById("consultPanel");
+  if (existing) existing.remove();
+
+  var isMod = type === "modify";
+  var title = isMod ? "変更のご相談を送る" : "取り消しのご相談を送る";
+  var confirmMsg = isMod
+    ? "変更のご相談をお店に送ります。内容があればお書きください。"
+    : "取り消しのご相談をお店に送ります。よろしいですか？";
+
+  var panel = document.createElement("div");
+  panel.id = "consultPanel";
+  panel.className = "consult-panel";
+  panel.innerHTML =
+    '<h2>' + title + '</h2>' +
+    '<p style="margin:0 0 10px;font-size:.9em">' + confirmMsg + '</p>' +
+    (isMod
+      ? '<label class="field" for="consultNote">どう変えたいか（任意）</label>' +
+        '<textarea class="big" id="consultNote" style="min-height:80px" placeholder="日にちを◯日に変えたい　など"></textarea>'
+      : '') +
+    '<div class="consult-actions">' +
+    '<button type="button" class="btn-submit" id="consultYes">はい、送ります</button>' +
+    '<button type="button" class="btn-back-soft" id="consultNo">いいえ、やめる</button>' +
+    '</div>' +
+    '<p id="consultMsg" style="margin:10px 0 0"></p>';
+
+  var actionsEl = app.querySelector(".actions");
+  if (actionsEl) actionsEl.after(panel);
+  else app.appendChild(panel);
+
+  document.getElementById("consultNo").onclick = function() { panel.remove(); };
+  document.getElementById("consultYes").onclick = function() { doConsult(type); };
+}
+
+/* ========== 相談の送信 ========== */
 function doConsult(type) {
-  var body = { action: type === "cancel" ? "cancel" : "modify" };
-  if (token) body.token = token;
-  if (DEMO) { showMsg("ご相談を受けつけました。お店から電話いたします。", true); return; }
+  var yesBtn = document.getElementById("consultYes");
+  if (yesBtn) yesBtn.disabled = true;
+  var msgEl = document.getElementById("consultMsg");
+  if (msgEl) { msgEl.className = ""; msgEl.textContent = "送っています…"; }
+
+  var noteEl = document.getElementById("consultNote");
+  var note = noteEl ? noteEl.value : "";
+
+  if (DEMO) {
+    setTimeout(function() {
+      var panel = document.getElementById("consultPanel");
+      if (panel) panel.remove();
+      showMsg("ご相談を受けつけました。お店から電話いたします。", true);
+    }, 800);
+    return;
+  }
+
+  var body = Object.assign(authBody(), {
+    action: type === "cancel" ? "cancelConsult" : "modifyConsult",
+    note: note
+  });
+
   fetch(API_BASE, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(body) })
-    .then(function (r) { return r.json(); })
-    .then(function (json) { if (json.ok) { showMsg(json.data.message || "ご相談を受けつけました。", true); } else { showMsg(json.error, false); } })
-    .catch(function () { showMsg("通信に失敗しました。", false); });
+    .then(function(r) { return r.json(); })
+    .then(function(json) {
+      if (json.ok) {
+        var panel = document.getElementById("consultPanel");
+        if (panel) panel.remove();
+        showMsg(json.data && json.data.message ? json.data.message : "ご相談を受けつけました。お店から電話いたします。", true);
+      } else {
+        if (yesBtn) yesBtn.disabled = false;
+        if (msgEl) { msgEl.className = "err"; msgEl.textContent = json.error; }
+      }
+    })
+    .catch(function() {
+      if (yesBtn) yesBtn.disabled = false;
+      if (msgEl) { msgEl.className = "err"; msgEl.textContent = "通信に失敗しました。"; }
+    });
 }
 
-function row(label, val, isHtml) { return '<div class="row"><span class="label">' + label + '</span><span class="val">' + (isHtml ? val : esc(val)) + '</span></div>'; }
-function showErr(msg) { var e = document.getElementById("err"); if (e) { e.textContent = msg; e.hidden = false; } }
-function showMsg(msg, ok) { var e = document.getElementById("msg"); if (e) { e.className = ok ? "ok-msg" : "err"; e.textContent = msg; } }
+/* ========== ユーティリティ ========== */
+function row(label, val, isHtml) {
+  return '<div class="row"><span class="label">' + label + '</span><span class="val">' + (isHtml ? val : esc(val)) + '</span></div>';
+}
+function showErr(msg) {
+  var e = document.getElementById("err");
+  if (e) { e.textContent = msg; e.hidden = false; }
+}
+function showMsg(msg, ok) {
+  var e = document.getElementById("msg");
+  if (e) { e.className = ok ? "ok-msg" : "err"; e.textContent = msg; }
+}
 </script>
 </body>
 </html>
