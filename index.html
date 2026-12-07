@@ -32,6 +32,8 @@ header.top { background: var(--ink); color: #fff; }
 .tel-bar { background: var(--tile-soft); border-bottom: 1px solid var(--line); }
 .tel-bar p { max-width: 560px; margin: 0 auto; padding: 10px 16px; font-size: .85em; }
 .tel-bar strong { font-size: 1.15em; letter-spacing: .03em; }
+.tel-link { display: inline-block; background: var(--tile); color: #fff; text-decoration: none; font-weight: 700; font-size: 1.15em; letter-spacing: .03em; padding: 8px 18px; border-radius: 10px; min-height: 48px; line-height: 1.4; }
+.tel-bar .hours { margin: 4px auto 0; font-size: .8em; color: var(--sub); }
 .progress { margin: 22px 0 6px; } .progress .count { font-weight: 700; color: var(--tile); font-size: .9em; }
 .bar { display: grid; gap: 4px; margin-top: 6px; } .bar i { height: 8px; border-radius: 4px; background: var(--line); } .bar i.done { background: var(--tile); }
 h1.q { font-size: 1.45em; line-height: 1.35; margin: 10px 0 6px; text-wrap: balance; word-break: auto-phrase; }
@@ -116,7 +118,7 @@ input.big:focus, textarea.big:focus, select.big:focus { border-color: var(--tile
     <button class="size-btn" id="sizeBtn" type="button" aria-pressed="false">文字を大きく</button>
   </div>
 </header>
-<div class="tel-bar"><p>お電話でも予約できます　<strong id="telText"></strong></p></div>
+<div class="tel-bar"><p>お電話でも予約できます　<a href="tel:0126501122" id="telLink" class="tel-link">0126-50-1122</a></p><p class="hours">営業時間 11:00〜24:00</p></div>
 <main class="wrap" id="app" aria-live="polite"></main>
 <div class="dock" id="dock">
   <div class="dock-inner">
@@ -135,10 +137,10 @@ var DEMO = !API_BASE;
 var PRIVACY_TEXT = "ご予約の際に入力したお電話番号やご要望は、ご来店日より7日後に自動的に消去いたします。お名前、ご来店回数、ご利用プラン、ご利用金額のみ、次回からのおもてなしの参考として記録させていただきます。";
 
 var CONFIG = {
-  tel: "0126-00-0000（仮）",
+  tel: "0126-50-1122",
   closedWeekdays: [0, 1],
   lunchTimes: ["11:00","11:30","12:00","12:30","13:00","13:30","14:00"],
-  dinnerTimes: ["18:00","18:30","19:00","19:30","20:00","20:30","21:00","21:30","22:00"],
+  dinnerTimes: ["17:00","17:30","18:00","18:30","19:00","19:30","20:00","20:30","21:00","21:30","22:00"],
   daysAhead: 90,
   maxPeople: 200,
   seatsPerSlot: 40,
@@ -153,7 +155,7 @@ var CONFIG = {
     lunchHours: "2時間まで（仮）",
     dinnerHours: "3時間まで（仮）",
     lunchStarts: ["11:00","11:30","12:00","12:30","13:00"],
-    dinnerStarts: ["18:00","18:30","19:00","19:30","20:00"],
+    dinnerStarts: ["17:00","17:30","18:00","18:30","19:00","19:30","20:00"],
     courses: [
       { id: "k-nomi", name: "貸切 飲み放題つき", price: "4,000円", desc: "3時間・おつまみ盛り合わせつき（仮）", timeSlot: "dinner" },
       { id: "k-soudan", name: "料理・飲み物はお店と相談", price: "", desc: "ご予算やご希望を聞いて、お店から電話します", timeSlot: "both" },
@@ -230,7 +232,7 @@ var S = {
 var app=document.getElementById("app"), nextBtn=document.getElementById("nextBtn"), backBtn=document.getElementById("backBtn"), dock=document.getElementById("dock");
 
 if(DEMO){document.getElementById("demoBar").hidden=false;initDemo();}
-document.getElementById("telText").textContent=CONFIG.tel;
+// 電話番号はHTMLに直書き済み
 
 function fk(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
 function fd(d){return (d.getMonth()+1)+"月"+d.getDate()+"日（"+WD[d.getDay()]+"）";}
@@ -534,7 +536,7 @@ function renderDone(){
   app.innerHTML='<section class="screen" style="padding-top:24px"><div class="done-card"><h1 id="qTitle" tabindex="-1">'+title+'</h1><p style="margin:0">予約番号</p><div class="no">'+S.done+'</div>'+detail+buttons+
     '<p class="hint" style="margin:14px 0 0">この画面を写真に撮っておくと安心です。</p>'+
     '<p style="margin:8px 0 0;font-size:.85em;color:var(--sub)">お店からの確認事項がある場合のみ、ご連絡いたします。</p>'+
-    '<p style="margin:8px 0 0;font-size:.85em;color:var(--sub)">お預かりした情報を消してほしいときは、お電話ください。<br><strong style="color:var(--ink)">'+CONFIG.tel+'</strong></p></div></section>';
+    '<p style="margin:8px 0 0;font-size:.85em;color:var(--sub)">お預かりした情報を消してほしいときは、お電話ください。<br><a href="tel:0126501122" class="tel-link" style="font-size:.95em;margin-top:6px">0126-50-1122</a></p></div></section>';
 
   // icsボタンのイベント
   var icsBtnEl=document.getElementById("icsBtn");

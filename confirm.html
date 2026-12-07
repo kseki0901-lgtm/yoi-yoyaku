@@ -61,11 +61,15 @@ input.big:focus { border-color: var(--tile); outline: none; }
     <div class="logo"><b>宵</b><span>ご予約の確認</span></div>
   </div>
 </header>
+<div style="background:#E3ECF8;border-bottom:1px solid #C9D2DE;text-align:center;padding:8px 16px;font-size:.85em">
+  <a href="tel:0126501122" style="display:inline-block;background:#1F4A86;color:#fff;text-decoration:none;font-weight:700;padding:6px 16px;border-radius:8px;min-height:44px;line-height:1.4">0126-50-1122</a>
+  <span style="display:block;font-size:.8em;color:#45546A;margin-top:4px">営業時間 11:00〜24:00</span>
+</div>
 <main class="wrap" id="app"></main>
 
 <script>
 "use strict";
-var API_BASE = "";
+var API_BASE = "https://script.google.com/macros/s/AKfycbwP_Ps73i0m0gSutb-qSNSVSfylWOl-0fVrjxlS8itrz0CAAi9ZjbNSDM-vuruJjSN8/exec";
 var DEMO = !API_BASE;
 if (DEMO) document.getElementById("demoBar").hidden = false;
 
