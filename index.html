@@ -245,36 +245,64 @@ var titles=function(){return isOrd()?TITLES_ORD:TITLES_RSV;};
 var courseList=function(){return isK()?CONFIG.kashikiri.courses:CONFIG.courses;};
 var peopleText=function(){return isK()?S.peopleLabel:S.people+"名";};
 // API から取得した空き状況データのキャッシュ
-var availCache = {}; // key: "type:timeslot:people:month" → { days: { "2026-12-08": {status,times:[],businessHours,calType} } }
+var availCache = {}; // key: "type:timeslot:people:month" → { "2026-12-08": {status,times,businessHours,calType} }
+var availError = false; // 読み込み失敗フラグ
 
-function fetchAvail(callback) {
-  if (DEMO) { callback(); return; }
+function availCacheKey(month) {
   var type = isK() ? "kashikiri" : "normal";
   var timeslot = S.timeslot || "dinner";
   var people = S.people || 1;
-  // 表示中の月とその前後を取得
-  var months = [];
+  return type + ":" + timeslot + ":" + people + ":" + month;
+}
+
+function neededMonths() {
   var vm = S.viewMonth;
-  months.push(vm.getFullYear() + "-" + String(vm.getMonth()+1).padStart(2,"0"));
+  var months = [vm.getFullYear() + "-" + String(vm.getMonth()+1).padStart(2,"0")];
   var nm = new Date(vm.getFullYear(), vm.getMonth()+1, 1);
   if (nm <= lastDay) months.push(nm.getFullYear() + "-" + String(nm.getMonth()+1).padStart(2,"0"));
+  return months;
+}
 
-  var pending = months.length;
-  months.forEach(function(month) {
-    var cacheKey = type + ":" + timeslot + ":" + people + ":" + month;
-    if (availCache[cacheKey]) { pending--; if (pending === 0) callback(); return; }
+function hasAvailCache() {
+  if (DEMO) return true;
+  var months = neededMonths();
+  for (var i = 0; i < months.length; i++) {
+    if (!availCache[availCacheKey(months[i])]) return false;
+  }
+  return true;
+}
+
+function fetchAvail(callback) {
+  if (DEMO) { callback(true); return; }
+  availError = false;
+  var months = neededMonths();
+  var toFetch = months.filter(function(m) { return !availCache[availCacheKey(m)]; });
+  if (toFetch.length === 0) { callback(true); return; }
+
+  var type = isK() ? "kashikiri" : "normal";
+  var timeslot = S.timeslot || "dinner";
+  var people = S.people || 1;
+  var pending = toFetch.length;
+  var anyError = false;
+
+  toFetch.forEach(function(month) {
+    var ck = availCacheKey(month);
     fetch(API_BASE + "?action=availability&type=" + type + "&timeslot=" + timeslot + "&people=" + people + "&month=" + month)
       .then(function(r) { return r.json(); })
       .then(function(json) {
         if (json.ok) {
           var map = {};
           json.data.days.forEach(function(day) { map[day.date] = day; });
-          availCache[cacheKey] = map;
-        }
+          availCache[ck] = map;
+        } else { anyError = true; }
         pending--;
-        if (pending === 0) callback();
+        if (pending === 0) { if (anyError) availError = true; callback(!anyError); }
       })
-      .catch(function() { pending--; if (pending === 0) callback(); });
+      .catch(function() {
+        anyError = true;
+        pending--;
+        if (pending === 0) { availError = true; callback(false); }
+      });
   });
 }
 
@@ -324,17 +352,28 @@ function yen(n){return "¥"+n.toLocaleString("ja-JP");}
 
 function head(){var n=S.step+1,st=steps(),tt=titles(),bars=st.map(function(_,i){return '<i class="'+(i<n?"done":"")+'"></i>';}).join("");return '<div class="progress"><span class="count">'+n+" / "+st.length+'</span><div class="bar" style="grid-template-columns:repeat('+st.length+',1fr)" aria-hidden="true">'+bars+'</div></div><h1 class="q" id="qTitle" tabindex="-1">'+tt[st[S.step]]+'</h1>';}
 
-var _fetchingAvail = false;
 function render(){
   if(S.sending)return renderSending();
   if(S.done)return renderDone();
   var id=steps()[S.step];
-  // API モードで日付画面なら空き状況を先に取得
-  if (!DEMO && (id === "date" || id === "ord_date") && !_fetchingAvail) {
-    _fetchingAvail = true;
+  // API モードで日付画面なら空き状況をキャッシュから使う。なければ取りに行く
+  if (!DEMO && (id === "date" || id === "ord_date") && !hasAvailCache()) {
     app.innerHTML='<section class="screen">'+head()+'<p style="text-align:center;padding:24px 0">空き状況を確認しています…</p></section>';
     updateDock();
-    fetchAvail(function(){ _fetchingAvail = false; render(); });
+    fetchAvail(function(ok){
+      if (!ok) {
+        // エラー表示
+        app.innerHTML='<section class="screen">'+head()+
+          '<p style="text-align:center;padding:24px 0;color:var(--full);font-weight:700">空き状況を読み込めませんでした</p>'+
+          '<div style="text-align:center"><button type="button" class="chip" id="retryBtn">もう一度読み込む</button></div>'+
+          '<p style="text-align:center;margin-top:12px"><a href="tel:0126501122" class="tel-link" style="font-size:.95em">0126-50-1122</a></p>'+
+          '</section>';
+        document.getElementById("retryBtn").onclick = function(){ render(); };
+        updateDock();
+      } else {
+        render();
+      }
+    });
     return;
   }
   var views={type:vType,timeslot:vTimeslot,people:vPeople,date:vDate,time:vTime,course:vCourse,note:vNote,name:vName,tel:vTel,confirm:vConfirm,
