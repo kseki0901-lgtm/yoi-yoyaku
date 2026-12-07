@@ -122,6 +122,21 @@ textarea.big:focus { border-color: var(--tile); outline: none; }
 .plan-current { background: var(--tile-soft); border-radius: 10px; padding: 12px 14px; font-weight: 700; margin-bottom: 10px; }
 .plan-change-row { margin-top: 6px; }
 
+/* プランボタン（.choice 相当） */
+.plan-btn {
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: center;
+  width: 100%; min-height: 60px; border-radius: 12px; border: 2px solid var(--line);
+  background: var(--surface); padding: 10px 14px; gap: 2px; text-align: left;
+  margin-bottom: 8px;
+}
+.plan-btn[aria-pressed="true"] { background: var(--tile-soft); border-color: var(--tile); }
+.plan-btn:disabled { background: #ECEEF1; color: var(--full); cursor: not-allowed; border-style: dashed; }
+.plan-btn .main { font-weight: 700; font-size: 1em; }
+.plan-btn .sub { font-size: .82em; color: var(--sub); }
+.plan-btn .price { font-size: .88em; font-weight: 700; color: var(--tile); }
+.plan-btn:disabled .price { color: var(--full); }
+.plan-btn .disabled-reason { font-size: .8em; color: #B3261E; }
+
 /* 凡例 */
 .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; padding: 10px 12px; background: var(--surface); border-radius: 10px; font-size: .82em; }
 .legend span { white-space: nowrap; }
@@ -373,7 +388,7 @@ function renderModBody() {
   };
 
   renderPplGrid();
-  renderPlanSection();
+  renderModPlans();
   loadAvailability();
 }
 
@@ -404,12 +419,22 @@ function loadAvailability() {
     return;
   }
 
-  var url = API_BASE + "?action=availability&type=normal&timeslot=dinner&people=" + MOD.people + "&month=" + MOD.viewMonth;
+  var apiType = (STATE.data && STATE.data.type === "貸切") ? "kashikiri" : "normal";
+  var tsRaw = (STATE.data && STATE.data.timeslot) || "";
+  var apiTimeslot = tsRaw === "ランチ" ? "lunch" : "dinner";
+  var url = API_BASE + "?action=availability&type=" + apiType + "&timeslot=" + apiTimeslot + "&people=" + MOD.people + "&month=" + MOD.viewMonth;
   fetch(url)
     .then(function(r){ return r.json(); })
     .then(function(json){
       if (json.ok) {
-        MOD.avail = json.data;
+        /* days 配列 → 日付キーのオブジェクトに変換 */
+        var map = {};
+        (json.data.days || []).forEach(function(d) {
+          d.timesMap = {};
+          (d.times || []).forEach(function(t) { d.timesMap[t.time] = t.status; });
+          map[d.date] = d;
+        });
+        MOD.avail = map;
         renderAvailGrid();
       } else {
         gridEl.innerHTML = '<p class="err">空き状況を取得できませんでした。</p>';
@@ -421,27 +446,32 @@ function loadAvailability() {
 }
 
 function makeDemoAvail(ym, people) {
-  /* DEMOモード用のダミーデータ */
+  /* DEMOモード用のダミーデータ（days 配列→オブジェクト変換済みの形で返す） */
   var m = ym.split("-");
   var year = Number(m[0]), mon = Number(m[1]);
-  var days = new Date(year, mon, 0).getDate();
-  var result = { days: {}, times: ["18:00","18:30","19:00","19:30","20:00","20:30","21:00","21:30","22:00"] };
+  var daysInMonth = new Date(year, mon, 0).getDate();
+  var timeSlots = ["18:00","18:30","19:00","19:30","20:00","20:30","21:00","21:30","22:00"];
   var statusOpts = ["ok","ok","ok","few","full","closed"];
-  for (var d = 1; d <= days; d++) {
+  var map = {};
+  for (var d = 1; d <= daysInMonth; d++) {
     var dt = new Date(year, mon-1, d);
     var wd = dt.getDay();
+    var dateKey = ym + "-" + String(d).padStart(2,"0");
     if (wd === 0 || wd === 1) { // 日月定休
-      result.days[ym+"-"+String(d).padStart(2,"0")] = { status: "closed", times: {} };
+      map[dateKey] = { date: dateKey, status: "closed", times: [], timesMap: {} };
       continue;
     }
     var s = statusOpts[Math.floor(Math.random() * statusOpts.length)];
-    var times = {};
-    result.times.forEach(function(t) {
-      times[t] = { status: ["ok","ok","few","full"][Math.floor(Math.random()*4)] };
+    var timesArr = [];
+    var timesMap = {};
+    timeSlots.forEach(function(t) {
+      var ts = ["ok","ok","few","full"][Math.floor(Math.random()*4)];
+      timesArr.push({ time: t, status: ts });
+      timesMap[t] = ts;
     });
-    result.days[ym+"-"+String(d).padStart(2,"0")] = { status: s, times: times };
+    map[dateKey] = { date: dateKey, status: s, times: timesArr, timesMap: timesMap };
   }
-  return result;
+  return map;
 }
 
 function renderAvailGrid() {
@@ -468,13 +498,22 @@ function renderAvailGrid() {
 
   for (var d = 1; d <= days; d++) {
     var dateStr = year + "-" + String(mon).padStart(2,"0") + "-" + String(d).padStart(2,"0");
-    var info = MOD.avail.days && MOD.avail.days[dateStr];
-    var st = info ? info.status : "closed";
-    var mark = { ok: "◎", few: "△", full: "×", closed: "休" }[st] || "×";
-    var cls = "avail-day " + st;
+    /* MOD.avail は日付キーのオブジェクト */
+    var info = MOD.avail[dateStr];
+    var isPast = dateStr < todayStr;
+    var st;
+    if (isPast) {
+      st = "past";
+    } else if (info) {
+      st = info.status;
+    } else {
+      st = "closed";
+    }
+    var mark = { ok: "◎", few: "△", full: "×", closed: "休", past: "―" }[st] || "×";
+    var cls = "avail-day " + (st === "past" ? "closed" : st);
     if (dateStr === todayStr) cls += " today";
     var pressed = dateStr === MOD.date ? ' aria-pressed="true"' : '';
-    var disabled = (st === "closed") ? " disabled" : "";
+    var disabled = (st === "closed" || st === "full" || st === "past") ? " disabled" : "";
     h += '<button class="' + cls + '" data-date="' + dateStr + '"' + pressed + disabled + '>' +
       '<span class="dn">' + d + '</span><span class="dm">' + mark + '</span>' +
       '</button>';
@@ -507,19 +546,26 @@ function renderTimeGrid() {
     return;
   }
 
-  var dayInfo = MOD.avail.days && MOD.avail.days[MOD.date];
-  var times = (MOD.avail.times || []);
+  /* MOD.avail は日付キーのオブジェクト */
+  var dayInfo = MOD.avail[MOD.date];
 
-  if (!dayInfo || dayInfo.status === "closed") {
+  if (!dayInfo || dayInfo.status === "closed" || dayInfo.status === "past") {
     el.innerHTML = '<p class="section-hint" style="color:var(--full)">この日はお休みです。</p>';
     return;
   }
 
+  var timesArr = dayInfo.times || [];
+  if (timesArr.length === 0) {
+    el.innerHTML = '<p class="section-hint">この日の空き状況がありません。</p>';
+    return;
+  }
+
   var h = '<div class="time-grid">';
-  times.forEach(function(t) {
-    var tInfo = (dayInfo.times || {})[t] || {};
-    var st = tInfo.status || "full";
-    var mark = { ok: "◎ 空きあり", few: "△ 残りわずか", full: "× 満席" }[st] || "×";
+  timesArr.forEach(function(tObj) {
+    var t = tObj.time;
+    /* timesMap を使ってステータスを取得 */
+    var st = (dayInfo.timesMap && dayInfo.timesMap[t]) || tObj.status || "full";
+    var mark = { ok: "◎ 空きあり", few: "△ 残りわずか", full: "× 満席" }[st] || "× 満席";
     var cls = "time-btn " + st;
     var pressed = t === MOD.time ? ' aria-pressed="true"' : '';
     var disabled = st === "full" ? " disabled" : "";
@@ -581,33 +627,38 @@ function renderPplGrid() {
   };
 }
 
-function renderPlanSection() {
+function renderModPlans() {
   var el = document.getElementById("planSection");
   if (!el) return;
-  var currentCourse = STATE.data.course || "（なし）";
-  var h = '<div class="plan-current">現在のプラン：' + esc(currentCourse) + '</div>';
-  if (!MOD.showCourseInput) {
-    h += '<div class="plan-change-row">' +
-      '<button type="button" class="btn-modify" id="changePlanBtn" style="min-height:48px;border-radius:10px;width:100%;font-size:.95em">プランを変える</button>' +
-      '</div>';
-  } else {
-    h += '<label class="field" for="modCourse">新しいプランを入れてください（空欄のままだと変更しません）</label>';
-    h += '<input class="big" id="modCourse" type="text" value="' + esc(MOD.course) + '" placeholder="例：宵のおつまみ盛り＋飲み放題">';
+  var plans = STATE.data.plans;
+
+  /* plans がない（canModify=false・弁当など）→ セクション自体を隠す */
+  if (!plans || plans.length === 0) {
+    el.closest(".modify-section") && (el.closest(".modify-section").style.display = "none");
+    return;
   }
+
+  var h = '';
+  plans.forEach(function(p) {
+    var disabled = (p.minPeople && MOD.people < p.minPeople);
+    var pressed = (p.name === MOD.course) ? ' aria-pressed="true"' : ' aria-pressed="false"';
+    var disabledAttr = disabled ? " disabled" : "";
+    h += '<button type="button" class="plan-btn" data-plan="' + esc(p.name) + '"' + pressed + disabledAttr + '>';
+    h += '<span class="main">' + esc(p.name) + '</span>';
+    if (p.description) h += '<span class="sub">' + esc(p.description) + '</span>';
+    if (p.price) h += '<span class="price">' + Number(p.price).toLocaleString() + '円</span>';
+    if (disabled && p.minPeople) h += '<span class="disabled-reason">※ ' + p.minPeople + '名以上から選べます</span>';
+    h += '</button>';
+  });
   el.innerHTML = h;
 
-  if (!MOD.showCourseInput) {
-    document.getElementById("changePlanBtn").onclick = function() {
-      MOD.showCourseInput = true;
-      renderPlanSection();
-      var inp = document.getElementById("modCourse");
-      if (inp) inp.focus();
+  el.querySelectorAll(".plan-btn:not([disabled])").forEach(function(btn) {
+    btn.onclick = function() {
+      MOD.course = btn.dataset.plan;
+      el.querySelectorAll(".plan-btn").forEach(function(b){ b.setAttribute("aria-pressed","false"); });
+      btn.setAttribute("aria-pressed","true");
     };
-  } else {
-    document.getElementById("modCourse").oninput = function() {
-      MOD.course = this.value;
-    };
-  }
+  });
 }
 
 /* ========== 変更の送信 ========== */
@@ -621,10 +672,9 @@ function doModify() {
     action: "modify",
     date: MOD.date,
     time: MOD.time,
-    people: MOD.people,
-    course: MOD.showCourseInput ? MOD.course : undefined
+    people: MOD.people
   });
-  if (!MOD.showCourseInput) delete body.course;
+  if (MOD.course) body.course = MOD.course;
 
   var msgEl = document.getElementById("modMsg");
   var submitBtn = document.getElementById("modSubmit");
@@ -633,11 +683,7 @@ function doModify() {
 
   if (DEMO) {
     setTimeout(function() {
-      STATE.data.date = body.date;
-      STATE.data.time = body.time;
-      STATE.data.people = body.people;
-      STATE.data.peopleLabel = body.people + "名";
-      if (body.course) STATE.data.course = body.course;
+      applyModToState_(body);
       renderDetail();
       showMsg("変更しました。", true);
     }, 1000);
@@ -648,15 +694,25 @@ function doModify() {
     .then(function(r){ return r.json(); })
     .then(function(json){
       if (json.ok) {
-        /* 再 lookup して最新の状態を表示 */
-        var lb = authBody();
-        lb.action = "lookup";
-        return fetch(API_BASE, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(lb) })
-          .then(function(r){ return r.json(); })
-          .then(function(j){
-            if (j.ok) { STATE.data = j.data; STATE.sessionToken = j.data.sessionToken || STATE.sessionToken; }
-            renderDetail(); showMsg("変更しました。", true);
-          });
+        /* まず MOD の値で STATE.data を即時更新して画面を出す */
+        applyModToState_(body);
+        renderDetail();
+        showMsg("変更しました。", true);
+        /* token があれば再 lookup して正確なデータを取り直す */
+        if (token) {
+          var lb = { action: "lookup", token: token };
+          fetch(API_BASE, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(lb) })
+            .then(function(r){ return r.json(); })
+            .then(function(j){
+              if (j.ok) {
+                STATE.data = j.data;
+                STATE.sessionToken = j.data.sessionToken || STATE.sessionToken;
+                renderDetail();
+                showMsg("変更しました。", true);
+              }
+            })
+            .catch(function(){}); // 再取得失敗は無視（即時更新済み）
+        }
       } else {
         if (submitBtn) submitBtn.disabled = false;
         msgEl.className = "err"; msgEl.textContent = json.error;
@@ -798,6 +854,16 @@ function doConsult(type) {
 }
 
 /* ========== ユーティリティ ========== */
+
+/* 変更成功後に MOD の内容を STATE.data に反映する */
+function applyModToState_(body) {
+  STATE.data.date = body.date;
+  STATE.data.time = body.time;
+  STATE.data.people = body.people;
+  STATE.data.peopleLabel = body.people + "名";
+  if (body.course) STATE.data.course = body.course;
+}
+
 function row(label, val, isHtml) {
   return '<div class="row"><span class="label">' + label + '</span><span class="val">' + (isHtml ? val : esc(val)) + '</span></div>';
 }
