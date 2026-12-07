@@ -182,7 +182,7 @@ function initDemo() {
   var t = new Date(); t.setHours(0,0,0,0);
   var end = new Date(t); end.setDate(end.getDate() + CONFIG.daysAhead + 30);
   for (var d = new Date(t); d <= end; d.setDate(d.getDate()+1)) {
-    var k = fk(d), dd = { times: {} };
+    var k = fk(d), dd = { times: {}, businessHours: "", calType: "" };
     if (CONFIG.closedWeekdays.indexOf(d.getDay()) >= 0) { dd.status = "closed"; demoAvail[k] = dd; continue; }
     var we = d.getDay()===5||d.getDay()===6, busy = we?1.0:0.6;
     dd.kashikiriFree = demoSeed(k+"k") < (we?0.3:0.65);
@@ -316,8 +316,10 @@ function vDate(){
   if(S.calMode==="cal"){
     h+='<div class="cal">'+WD.map(function(w,i){return '<div class="wd '+(i===0?"sun":i===6?"sat":"")+'">'+w+'</div>';}).join("");
     for(var i=0;i<m.getDay();i++) h+='<button class="day empty" type="button" tabindex="-1" aria-hidden="true"></button>';
-    for(var dd=1;dd<=days;dd++){var d=new Date(m.getFullYear(),m.getMonth(),dd),st=getDaySt(d),sel=S.date&&fk(S.date)===fk(d),off=st==="past"||st==="full";
-      h+='<button type="button" class="day '+st+' '+(fk(d)===fk(today)?"today":"")+'" data-date="'+fk(d)+'" '+(off?"disabled":"")+' aria-pressed="'+(!!sel)+'"><span class="n">'+dd+'</span><span class="m">'+mk(st)[0]+'</span></button>';}
+    for(var dd=1;dd<=days;dd++){var d=new Date(m.getFullYear(),m.getMonth(),dd),dk2=fk(d),st=getDaySt(d),sel=S.date&&fk(S.date)===dk2,off=st==="past"||st==="full";
+      var dayDat=!DEMO&&window._avail&&window._avail[dk2];var isTmpClosed=dayDat&&dayDat.calType==="臨時休業";
+      var dayMark=isTmpClosed?'<span class="m" style="font-size:.7em;color:var(--full)">臨休</span>':'<span class="m">'+mk(st)[0]+'</span>';
+      h+='<button type="button" class="day '+st+' '+(dk2===fk(today)?"today":"")+'" data-date="'+dk2+'" '+(off?"disabled":"")+' aria-pressed="'+(!!sel)+'"><span class="n">'+dd+'</span>'+dayMark+'</button>';}
     h+='</div><div class="legend">'+(isK()?'<span class="st ok">◎ 貸切できます</span><span class="st full">× 貸切できません</span>':'<span class="st ok">◎ 空きあり</span><span class="st few">△ 残りわずか</span><span class="st full">× 満席</span>')+'<span class="st full">休 定休日</span></div>';
   } else {
     h+='<div class="choices">';var any=false;
@@ -360,7 +362,21 @@ function vTime(){
   var theDate=S.date||S.ordDate;
   var dateLabel=theDate?fd(theDate):"";
   var kashikiriHoursLabel=isK()?(S.timeslot==="lunch"?CONFIG.kashikiri.lunchHours:CONFIG.kashikiri.dinnerHours):"";
-  var h='<p class="hint">'+dateLabel+(S.isClosedDay?' <span style="color:var(--few);font-weight:700">（お休みの日・ご相談として受けつけます）</span>':'')+'</p>';
+  // 営業時間・臨時休業の表示
+  var bhHtml="";
+  if(theDate){
+    var dk=fk(theDate),dayData=DEMO?demoAvail[dk]:null;
+    var bh=dayData&&dayData.businessHours?dayData.businessHours:"";
+    var ct=dayData&&dayData.calType?dayData.calType:"";
+    if(ct==="臨時休業"){
+      bhHtml='<p style="margin:0 0 10px;font-weight:700;color:var(--full)">臨時休業</p>';
+    } else {
+      var bhLabel=bh||"11:00〜24:00";
+      var bhNote=(bh&&bh!=="11:00〜24:00")?' <span style="color:var(--sub);font-size:.88em">（通常は11:00〜24:00）</span>':"";
+      bhHtml='<p style="margin:0 0 10px">この日の営業　<strong>'+esc(bhLabel)+'</strong>'+bhNote+'</p>';
+    }
+  }
+  var h=bhHtml+'<p class="hint">'+dateLabel+(S.isClosedDay?' <span style="color:var(--few);font-weight:700">（お休みの日・ご相談として受けつけます）</span>':'')+'</p>';
 
   if(S.timeslot==="other"&&!isOrd()){
     // timeslot=other の場合: requestTimeFrom〜requestTimeTo の全範囲の30分きざみボタン
