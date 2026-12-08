@@ -270,7 +270,18 @@ function renderDetail() {
   rows += row("お電話", d.telMasked);
 
   var actions = '';
-  if (d.status === "booked" || d.status === "pending") {
+  // 来店日が過ぎているか判定
+  var isPast = false;
+  if (d.date) {
+    var dp = d.date.split("-");
+    var visitDate = new Date(Number(dp[0]), Number(dp[1])-1, Number(dp[2]));
+    var todayMid = new Date(); todayMid.setHours(0,0,0,0);
+    isPast = visitDate < todayMid;
+  }
+
+  if (isPast) {
+    actions += '<p style="margin:0;color:var(--sub);font-size:.9em">このご予約の日は過ぎています。ご不明な点はお電話ください。<br><a href="tel:0126501122" style="display:inline-block;margin-top:6px;background:var(--tile);color:#fff;text-decoration:none;font-weight:700;padding:6px 16px;border-radius:8px">0126-50-1122</a></p>';
+  } else if (d.status === "booked" || d.status === "pending") {
     if (d.canModify) {
       actions += '<button type="button" class="btn-modify" id="modBtn">日時・人数・プランを変更する</button>';
       actions += '<button type="button" class="btn-cancel" id="cancelBtn">予約を取り消す</button>';
